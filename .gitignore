@@ -31,7 +31,7 @@ out/
 frontend/dist/
 
 # ─── Environment variables ───────────────────────
-.env
+
 .env.local
 .env.*.local
 # Keep .env.example files for documentation
