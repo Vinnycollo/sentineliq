@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { useUser } from '../src/context/UserContext';
+import PermissionDenied from '../src/components/PermissionDenied';
 
 import axios from 'axios';
 
@@ -29,6 +30,7 @@ import LoanDueReminder from '../src/components/LoanDueReminder';
 export default function DashboardPage() {
   const { user, token, logout } = useUser();
   const router = useRouter();
+  const [permissionDenied, setPermissionDenied] = useState(false);
   const [profile, setProfile] = useState<any>(null);
   const [riskScores, setRiskScores] = useState<any[]>([]);
   const [activity, setActivity] = useState<any>(null);
@@ -46,6 +48,14 @@ export default function DashboardPage() {
       router.push('/');
       return;
     }
+    
+    // SECURITY: Check user role - only 'viewer' can access user dashboard
+    if (user && user.role !== 'viewer') {
+      setPermissionDenied(true);
+      setLoading(false);
+      return;
+    }
+    
     setLoading(true);
     axios.get(`${process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:3000/api'}/user/dashboard`, {
       headers: { Authorization: `Bearer ${token}` }
@@ -68,6 +78,11 @@ export default function DashboardPage() {
   }, [token, router]);
 
   if (!token) return null;
+  
+  // SECURITY: Show permission denied if user role is not 'viewer'
+  if (permissionDenied) {
+    return <PermissionDenied requiredRole="viewer" />;
+  }
 
   // Dashboard summary cards
   const summaryCards = [

@@ -83,7 +83,8 @@ export default function Login() {
         navigate('/overview');
       } else {
         // Non-admins should use their own dashboard apps
-        navigate('/login');
+        setError(`Access Denied: This admin dashboard is for administrators only. Your role is '${user.role}'.`);
+        // Don't navigate, keep on login page to show error
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred during login');

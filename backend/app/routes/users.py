@@ -17,8 +17,11 @@ from sqlalchemy.orm import Session
 from datetime import datetime
 from typing import Optional
 import uuid
+import logging
 
-from app.dependencies import get_db
+logger = logging.getLogger("sentineliq")
+
+from app.dependencies import get_db, get_current_user
 from app.schemas.user import (
     UserCreate,
     UserUpdate,
@@ -545,8 +548,26 @@ async def update_user(
 @router.post("/", response_model=UserOut, status_code=201, summary="Register new user")
 def create_user(
     payload: UserCreate,
+    current_user: User = Depends(get_current_user),  # SECURITY: Require authentication
     db: Session = Depends(get_db),
 ):
+    # SECURITY: Only allow users to create their own account during registration
+    # or allow admins to create users with restricted roles (analyst/viewer only)
+    if current_user.role != "admin":
+        raise HTTPException(
+            status_code=403,
+            detail="Only admins can create users. Please use the registration flow for self-signup."
+        )
+    
+    # SECURITY: Prevent non-admins from assigning admin role
+    requested_role = payload.role or "viewer"
+    if requested_role == "admin":
+        logger.warning(f"User {current_user.id} attempted to create admin user. Request denied.")
+        raise HTTPException(
+            status_code=403,
+            detail="Only super admins can create admin users. Contact system administrator."
+        )
+    
     if db.query(User).filter(User.email == payload.email).first():
         raise HTTPException(status_code=400, detail="Email already exists")
 
@@ -570,7 +591,7 @@ def create_user(
         last_name=payload.last_name,
         email=payload.email,
         password_hash=hash_password(payload.password),
-        role=payload.role or "viewer",
+        role=requested_role,
         status=UserStatus.ACTIVE.value,
         visibility=UserVisibility.ORGANIZATION.value,
         org_id=org_id,

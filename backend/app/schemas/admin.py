@@ -124,20 +124,28 @@ class RecommendationReviewRequest(BaseModel):
 # ═══════════════════════════════════════════════════════════════
 
 class AdminUserCreate(BaseModel):
-    """Admin-initiated user creation."""
+    """Admin-initiated user creation. Admins can only create analyst and viewer users."""
     email: str = Field(..., description="User email")
     first_name: str = Field(..., min_length=1, max_length=100)
     last_name: str = Field(..., min_length=1, max_length=100)
-    role: str = Field(default="viewer", pattern="^(admin|analyst|viewer)$")
+    role: str = Field(
+        default="viewer",
+        pattern="^(analyst|viewer)$",
+        description="Role for new user. Only super-admins can create other admin users."
+    )
     org_id: Optional[str] = None
     password: Optional[str] = Field(None, min_length=8, description="If omitted, a temporary password is generated")
 
 
 class AdminUserUpdate(BaseModel):
-    """Admin-initiated user update."""
+    """Admin-initiated user update. Cannot promote users to admin role."""
     first_name: Optional[str] = Field(None, min_length=1, max_length=100)
     last_name: Optional[str] = Field(None, min_length=1, max_length=100)
-    role: Optional[str] = Field(None, pattern="^(admin|analyst|viewer)$")
+    role: Optional[str] = Field(
+        None,
+        pattern="^(analyst|viewer)$",
+        description="Can only update to analyst or viewer. Cannot promote to admin."
+    )
     org_id: Optional[str] = None
     status: Optional[str] = Field(None, pattern="^(active|suspended|pending)$")
     visibility: Optional[str] = Field(None, pattern="^(public|org|private|global)$")

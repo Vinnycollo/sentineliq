@@ -1,6 +1,7 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAppSelector } from './store/hooks';
 import DashboardLayout from './layouts/DashboardLayout';
+import PermissionDenied from './components/PermissionDenied';
 import Login from './pages/Login';
 import Overview from './pages/Overview';
 import Users from './pages/Users';
@@ -38,9 +39,9 @@ function AdminRoute({ children }: { children: React.ReactNode }) {
     return <Navigate to="/login" replace />;
   }
   
-  // If not admin, redirect to login (non-admins should use their own dashboard apps)
+  // SECURITY: If not admin, show permission denied page
   if (user?.role !== 'admin') {
-    return <Navigate to="/login" replace />;
+    return <PermissionDenied requiredRole="admin" />;
   }
   
   return <>{children}</>;

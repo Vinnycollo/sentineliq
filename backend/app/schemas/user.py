@@ -17,7 +17,7 @@ from typing import Optional, List, Dict, Any
 # =============================================================================
 
 class UserCreate(BaseModel):
-    """Schema for creating a new user."""
+    """Schema for creating a new user (admin-initiated only)."""
     first_name: str = Field(..., min_length=1, max_length=100)
     last_name: str = Field(..., min_length=1, max_length=100)
     email: EmailStr
@@ -27,7 +27,11 @@ class UserCreate(BaseModel):
         max_length=72,
         description="Password must be between 8 and 72 characters"
     )
-    role: str = Field(default="viewer", pattern="^(admin|analyst|viewer)$")
+    role: str = Field(
+        default="viewer",
+        pattern="^(analyst|viewer)$",
+        description="Role for the user. Admins must be created by super-admins only."
+    )
     org_id: Optional[str] = Field(
         None,
         description="Organization ID (admin only, string or number)",

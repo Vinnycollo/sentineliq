@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/router';
 import { useAnalyst } from '../src/context/AnalystContext';
+import PermissionDenied from '../src/components/PermissionDenied';
 import {
   getAlerts, getHighRiskUsers, getRiskInsights, listInvestigations,
   inspectUser, createInvestigation, getInvestigation,
@@ -191,6 +192,7 @@ function LiveClock() {
 export default function AnalystDashboard() {
   const { user, token, logout } = useAnalyst();
   const router = useRouter();
+  const [permissionDenied, setPermissionDenied] = useState(false);
 
   const [nav, setNav] = useState<NavSection>('overview');
   const [loading, setLoading] = useState(true);
@@ -227,8 +229,17 @@ export default function AnalystDashboard() {
 
   // Auth guard
   useEffect(() => {
-    if (!token) router.push('/');
-  }, [token, router]);
+    if (!token) {
+      router.push('/');
+      return;
+    }
+    
+    // SECURITY: Check user role - only 'analyst' can access analyst dashboard
+    if (user && user.role !== 'analyst') {
+      setPermissionDenied(true);
+      return;
+    }
+  }, [token, user, router]);
 
   // Data loader
   const loadData = useCallback(async () => {
@@ -429,6 +440,11 @@ export default function AnalystDashboard() {
   const STATUS_COLORS = ['#3b82f6', '#eab308', '#f97316', '#6b7280'];
 
   if (!token) return null;
+  
+  // SECURITY: Show permission denied if user role is not 'analyst'
+  if (permissionDenied) {
+    return <PermissionDenied requiredRole="analyst" />;
+  }
 
   /* ─── Computed Values ─── */
   const totalAlerts = alerts?.total || 0;

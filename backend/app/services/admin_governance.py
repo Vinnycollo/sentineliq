@@ -892,6 +892,12 @@ class AdminGovernanceService:
         if existing:
             return {"error": f"User with email '{data['email']}' already exists"}
 
+        # SECURITY: Prevent non-super-admin from creating admin users
+        requested_role = data.get("role", "viewer")
+        if requested_role == "admin":
+            logger.warning(f"Admin user {admin_id} attempted to create admin user. Request denied.")
+            return {"error": "Only super admins can create other admin users. Contact system administrator."}
+
         # Generate temporary password if not provided
         password = data.get("password")
         if not password:
@@ -904,7 +910,7 @@ class AdminGovernanceService:
             email=data["email"],
             first_name=data["first_name"],
             last_name=data["last_name"],
-            role=data.get("role", "viewer"),
+            role=requested_role,
             org_id=data.get("org_id"),
             password_hash=hash_password(password),
             status="active",
@@ -921,7 +927,7 @@ class AdminGovernanceService:
             actor_id=admin_id,
             action="user_created_by_admin",
             target=user.id,
-            event_metadata={"email": data["email"], "role": data.get("role", "viewer")},
+            event_metadata={"email": data["email"], "role": requested_role},
             timestamp=datetime.utcnow(),
         )
         db.add(audit)
@@ -945,6 +951,11 @@ class AdminGovernanceService:
         user = db.query(User).filter(User.id == user_id).first()
         if not user:
             return {"error": "User not found"}
+
+        # SECURITY: Prevent role elevation to admin via update
+        if "role" in data and data["role"] == "admin":
+            logger.warning(f"Admin user {admin_id} attempted to assign admin role in user update. Request denied.")
+            return {"error": "Cannot promote users to admin role via update. Contact super admin."}
 
         changes = {}
         for field in ["first_name", "last_name", "role", "org_id", "status", "visibility", "trust_level"]:
